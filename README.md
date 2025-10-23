@@ -1,53 +1,225 @@
-# Obsidian Sample Plugin
+# Spotify Widget Plugin for Obsidian
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Create beautiful Spotify-style widgets for songs and quotes directly in your Obsidian notes!
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## Features
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open Sample Modal" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and output 'click' to the console.
-- Registers a global interval which logs 'setInterval' to the console.
+✨ **Song Widgets** - Display songs with album covers, artist info, and play buttons  
+💬 **Quote Widgets** - Beautiful quote blocks in Spotify's aesthetic  
+🎨 **Customizable** - Adjust colors, styling, and appearance  
+🔒 **Privacy-First** - Works offline by default, API integration is optional  
+📱 **Mobile-Friendly** - Responsive design works on all devices  
+💾 **Offline Storage** - Save track data locally to view widgets without internet
 
-## First time developing plugins?
+## Usage
 
-Quick starting guide for new plugin devs:
+### Quote Widget
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `main.ts` to `main.js`.
-- Make changes to `main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+Create a quote widget using a code block with type `spotify-quote`:
 
-## Releasing new releases
+````markdown
+```spotify-quote
+text: Your inspirational quote here
+author: Author Name
+source: Book or Source Name
+color: #1DB954
+```
+````
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+**Parameters:**
+- `text` (required) - The quote text
+- `author` (optional) - Attribution name
+- `source` (optional) - Source of the quote
+- `color` (optional) - Accent color (hex code)
+- `backgroundColor` (optional) - Background color
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+**Example:**
 
-## Adding your plugin to the community plugin list
+````markdown
+```spotify-quote
+text: Music is the divine way to tell beautiful, poetic things to the heart
+author: Pablo Casals
+source: Classic Musician
+```
+````
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+### Song Widget
 
-## How to use
+Create a song widget using a code block with type `spotify-song`.
 
-- Clone this repo.
-- Make sure your NodeJS is at least v16 (`node --version`).
+#### Option 1: Automatic Search (with Spotify API)
+
+The easiest way - just provide the song name:
+
+````markdown
+```spotify-song
+song_name: Bohemian Rhapsody
+artist_name: Queen
+```
+````
+
+The plugin will automatically:
+- Search for the song on Spotify
+- Fetch album cover, duration, year, and other metadata
+- Display a complete widget
+- Cache the result for faster loading next time
+
+**Parameters:**
+- `song_name` (required) - Song title to search for
+- `artist_name` (optional) - Artist name for more accurate results
+
+**Note:** Requires Spotify API to be configured in settings.
+
+#### Option 2: Spotify URL (with API)
+
+Provide just a Spotify track URL:
+
+````markdown
+```spotify-song
+url: https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp
+```
+````
+
+The plugin will extract the track ID and fetch all details automatically.
+
+#### Option 3: Manual Entry (no API required)
+
+Provide all details manually:
+
+````markdown
+```spotify-song
+title: Song Name
+artist: Artist Name
+album: Album Name
+cover: https://url-to-cover-image.jpg
+url: https://open.spotify.com/track/TRACK_ID
+duration: 3:45
+year: 2023
+```
+````
+
+**Parameters:**
+- `title` (required) - Song title
+- `artist` (required) - Artist name
+- `album` (optional) - Album name
+- `cover` (optional) - URL to album cover image
+- `url` (optional) - Spotify track URL
+- `duration` (optional) - Song duration (e.g., "3:45")
+- `year` (optional) - Release year
+```
+````
+
+## Settings
+
+Access plugin settings via **Settings → Community plugins → Spotify Widget**.
+
+### Widget Styling
+- **Accent color** - Default accent color for widgets (Spotify green: #1DB954)
+- **Background color** - Default background color (Spotify black: #191414)
+- **Text color** - Default text color
+- **Border radius** - Corner roundness (0-20 pixels)
+
+### Spotify API (Optional)
+
+**Enable automatic song search and data fetching!**
+
+To use `song_name` parameter or Spotify URLs with automatic data fetching:
+
+1. Go to [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
+2. Create a new app (any name, web API)
+3. Copy your **Client ID** and **Client Secret**
+4. Paste them in the plugin settings
+5. Enable **Spotify API** toggle
+
+**Features when API is enabled:**
+- ✅ Search songs by name: `song_name: Bohemian Rhapsody`
+- ✅ Auto-fetch from URLs: `url: https://open.spotify.com/track/...`
+- ✅ Get album covers, duration, year automatically
+- ✅ Results are cached to minimize API calls
+
+**Privacy Note:** This is completely optional. The plugin works great without API - just provide song details manually.
+
+### Offline Storage
+- **Enable offline storage** - Save track data locally in your vault for offline viewing
+- **Storage folder** - Folder name for storing track data (default: `obsdget`)
+- **Auto-download covers** - Automatically download cover images when fetching tracks
+
+**How it works:** When enabled, the plugin saves track metadata and cover images to your vault. This allows widgets to load instantly and work without internet connection after the first fetch.
+
+See [Offline Storage Guide](OFFLINE.md) for detailed documentation.
+
+### Cache
+- **Enable cache** - Cache Spotify API responses to reduce requests
+- **Cache lifetime** - How long to keep cached data (5-1440 minutes)
+
+## Privacy & Security
+
+🔒 This plugin respects your privacy:
+- Works 100% offline by default
+- Spotify API integration is **completely optional**
+- No telemetry or data collection
+- All data stays in your vault
+- Offline storage keeps data local (no external servers)
+- Cover images and metadata saved in your vault folder
+
+## Installation
+
+### Manual Installation (for development/testing)
+1. Clone this repo into your vault's `.obsidian/plugins/spotify-widget/` folder
+2. Run `npm install` to install dependencies
+3. Run `npm run build` to build the plugin
+4. Reload Obsidian
+5. Enable the plugin in **Settings → Community plugins**
+
+## Development
+
+```bash
+# Install dependencies
+npm install
+
+# Start development build (watches for changes)
+npm run dev
+
+# Production build
+npm run build
+```
+
+## Examples
+
+### Music Review Note
+
+````markdown
+# Song Review: Mr. Brightside
+
+```spotify-song
+title: Mr. Brightside
+artist: The Killers
+album: Hot Fuss
+cover: https://i.scdn.co/image/ab67616d0000b273ccbb60933352a0eb14fddd5c
+url: https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp
+duration: 3:42
+year: 2004
+```
+
+This iconic track...
+````
+
+### Quote Collection
+
+````markdown
+# Favorite Music Quotes
+
+```spotify-quote
+text: Music is the strongest form of magic
+author: Marilyn Manson
+```
+
+```spotify-quote
+text: Where words fail, music speaks
+author: Hans Christian Andersen
+color: #FF6B6B
+```
+````
 - `npm i` or `yarn` to install dependencies.
 - `npm run dev` to start compilation in watch mode.
 
