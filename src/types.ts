@@ -13,6 +13,12 @@ export interface SpotifyWidgetSettings {
 	offlineStoragePath: string;
 	autoDownloadCovers: boolean;
 	
+	// Playback settings
+	enablePlayback: boolean;
+	playbackType: 'embed' | 'sdk' | 'none'; // embed = iframe, sdk = Web Playback SDK, none = no playback
+	embedTheme: 'light' | 'dark';
+	embedSize: 'compact' | 'large';
+	
 	// Default styling
 	defaultAccentColor: string;
 	defaultBackgroundColor: string;
@@ -24,7 +30,7 @@ export interface SpotifyWidgetSettings {
 }
 
 export interface SpotifySongData {
-	title: string;
+	song: string;
 	artist: string;
 	album?: string;
 	coverUrl?: string;
@@ -37,7 +43,7 @@ export interface SpotifySongData {
 }
 
 export interface SpotifyQuoteData {
-	text: string;
+	quote: string;
 	author?: string;
 	source?: string;
 	color?: string;
@@ -46,18 +52,15 @@ export interface SpotifyQuoteData {
 
 // Spotify-style lyrics quote data
 export interface SpotifyLyricsQuoteData {
-	text: string;
-	songName?: string;
-	artistName?: string;
+	quote: string;
+	song?: string;
+	artist?: string;
 	timestamp?: string; // e.g., "0:45" or "1:23"
 	coverUrl?: string;
 	localCoverPath?: string;
 	spotifyUrl?: string; // Spotify track URL
 	color?: string;
 	backgroundColor?: string;
-	// API search parameters
-	song_name?: string;
-	artist_name?: string;
 	trackId?: string;
 }
 

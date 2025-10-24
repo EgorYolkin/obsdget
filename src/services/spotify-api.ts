@@ -134,7 +134,7 @@ export class SpotifyAPIService {
 		const duration = `${minutes}:${secondsStr}`;
 
 		return {
-			title: track.name,
+				song: track.name,
 			artist: artists,
 			album: track.album.name,
 			coverUrl: coverUrl,

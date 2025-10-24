@@ -44,26 +44,22 @@ export class LocalStorageService {
 	/**
 	 * Get track data folder path
 	 */
-	private getTrackFolderPath(trackId: string, title?: string, artist?: string): string {
-		// Use human-readable name if available, otherwise use trackId
-		const folderName = (title && artist) 
-			? this.createFolderName(title, artist)
-			: trackId;
-		return normalizePath(`${this.storagePath}/${folderName}`);
+	private getTrackFolderPath(trackId: string): string {
+		return normalizePath(`${this.storagePath}/${trackId}`);
 	}
 
 	/**
-	 * Get track metadata file path
+	 * Get track metadata file path (by trackId only)
 	 */
-	private getTrackMetadataPath(trackId: string, title?: string, artist?: string): string {
-		return normalizePath(`${this.getTrackFolderPath(trackId, title, artist)}/metadata.json`);
+	private getTrackMetadataPath(trackId: string): string {
+		return normalizePath(`${this.getTrackFolderPath(trackId)}/metadata.json`);
 	}
 
 	/**
-	 * Get track cover file path
+	 * Get track cover file path (by trackId only)
 	 */
-	private getTrackCoverPath(trackId: string, title?: string, artist?: string): string {
-		return normalizePath(`${this.getTrackFolderPath(trackId, title, artist)}/cover.jpg`);
+	private getTrackCoverPath(trackId: string): string {
+		return normalizePath(`${this.getTrackFolderPath(trackId)}/cover.jpg`);
 	}
 
 	/**
@@ -78,7 +74,7 @@ export class LocalStorageService {
 			await this.ensureStorageFolder();
 
 			const trackId = songData.trackId;
-			const trackFolderPath = this.getTrackFolderPath(trackId, songData.title, songData.artist);
+			const trackFolderPath = this.getTrackFolderPath(trackId);
 
 			// Create track folder if it doesn't exist
 			const trackFolder = this.app.vault.getAbstractFileByPath(trackFolderPath);
@@ -87,9 +83,9 @@ export class LocalStorageService {
 			}
 
 			// Save metadata
-			const metadataPath = this.getTrackMetadataPath(trackId, songData.title, songData.artist);
+			const metadataPath = this.getTrackMetadataPath(trackId);
 			const metadata = {
-				title: songData.title,
+				song: songData.song,
 				artist: songData.artist,
 				album: songData.album,
 				spotifyUrl: songData.spotifyUrl,
@@ -104,7 +100,7 @@ export class LocalStorageService {
 
 			// Download and save cover if enabled and URL exists
 			if (this.autoDownloadCovers && songData.coverUrl) {
-				await this.downloadCover(trackId, songData.coverUrl, songData.title, songData.artist);
+				await this.downloadCover(trackId, songData.coverUrl);
 			}
 		} catch (error) {
 			console.error('Failed to save track data locally:', error);
@@ -114,9 +110,9 @@ export class LocalStorageService {
 	/**
 	 * Download and save cover image
 	 */
-	private async downloadCover(trackId: string, coverUrl: string, title?: string, artist?: string): Promise<void> {
+	private async downloadCover(trackId: string, coverUrl: string): Promise<void> {
 		try {
-			const coverPath = this.getTrackCoverPath(trackId, title, artist);
+			const coverPath = this.getTrackCoverPath(trackId);
 			
 			// Check if cover already exists
 			const existingCover = this.app.vault.getAbstractFileByPath(coverPath);
@@ -142,34 +138,36 @@ export class LocalStorageService {
 	 */
 	private async findTrackFolder(trackId: string): Promise<string | null> {
 		try {
+			// 1. Check direct folder by trackId (new format)
+			const directPath = this.getTrackFolderPath(trackId);
+			const directFolder = this.app.vault.getAbstractFileByPath(directPath);
+			if (directFolder && directFolder instanceof TFolder) {
+				return directPath;
+			}
+
+			// 2. Fallback: scan all subfolders (legacy format)
 			const storageFolder = this.app.vault.getAbstractFileByPath(normalizePath(this.storagePath));
-			
 			if (!storageFolder || !(storageFolder instanceof TFolder)) {
 				return null;
 			}
 
-			// Scan all subfolders
 			for (const child of storageFolder.children) {
 				if (child instanceof TFolder) {
 					const metadataPath = normalizePath(`${child.path}/metadata.json`);
 					const metadataFile = this.app.vault.getAbstractFileByPath(metadataPath);
-					
 					if (metadataFile instanceof TFile) {
 						try {
 							const content = await this.app.vault.read(metadataFile);
 							const metadata = JSON.parse(content);
-							
 							if (metadata.trackId === trackId) {
 								return child.path;
 							}
 						} catch (error) {
-							// Skip invalid metadata files
 							continue;
 						}
 					}
 				}
 			}
-			
 			return null;
 		} catch (error) {
 			console.error('Failed to find track folder:', error);
@@ -209,7 +207,7 @@ export class LocalStorageService {
 			const localCoverPath = coverFile ? coverPath : undefined;
 
 			return {
-				title: metadata.title,
+				song: metadata.song,
 				artist: metadata.artist,
 				album: metadata.album,
 				spotifyUrl: metadata.spotifyUrl,

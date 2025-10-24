@@ -51,39 +51,81 @@ async function processSpotifyLyricsQuote(
 	const data = parseCodeBlockContent(source);
 
 	let quoteData: SpotifyLyricsQuoteData = {
-		text: data.text || data.lyrics || '',
-		songName: data.songName || data.song || data.title,
-		artistName: data.artistName || data.artist,
+		quote: data.quote || data.text || '',
+		song: data.song,
+		artist: data.artist,
 		timestamp: data.timestamp || data.time,
 		coverUrl: data.cover || data.coverUrl || data.image,
 		color: data.color || accentColor,
 		backgroundColor: data.backgroundColor || backgroundColor,
 	};
 
-	// Priority 1: Automatic search by song_name
-	if ((data.song_name || data.songName) && spotifyApi) {
-		const songName = data.song_name || data.songName;
-		const artistName = data.artist_name || data.artistName || data.artist;
-
-		// Check local storage first
-		const cacheKey = `search:${songName}:${artistName || ''}`;
+	// Priority 1: Automatic search by song_name (offline-first, always check cache/local before API)
+	if (data.song) {
+		const song = data.song;
+		const artist = data.artist;
+		const cacheKey = `search:${song}:${artist || ''}`;
 		let trackData = null;
 
-		// Try cache
+		// 1. Try local storage (if enabled)
+		if (localStorage && settings.enableOfflineStorage) {
+			try {
+				// Use Obsidian types directly
+				const { TFolder, TFile, normalizePath } = await import('obsidian');
+				const storagePath = localStorage['storagePath'] || settings.offlineStoragePath;
+				const app = localStorage['app'];
+				const storageFolder = app.vault.getAbstractFileByPath(normalizePath(storagePath));
+				if (storageFolder && storageFolder instanceof TFolder) {
+					for (const child of storageFolder.children) {
+						if (child instanceof TFolder) {
+							const metadataPath = normalizePath(`${child.path}/metadata.json`);
+							const metadataFile = app.vault.getAbstractFileByPath(metadataPath);
+							if (metadataFile && metadataFile instanceof TFile) {
+								try {
+									const content = await app.vault.read(metadataFile);
+									const metadata = JSON.parse(content);
+									if (
+										metadata.song && metadata.song.toLowerCase() === song.toLowerCase() &&
+										(!artist || (metadata.artist && metadata.artist.toLowerCase() === artist.toLowerCase()))
+									) {
+										trackData = {
+											song: metadata.song,
+											artist: metadata.artist,
+											album: metadata.album,
+											coverUrl: metadata.coverUrl,
+											localCoverPath: `${child.path}/cover.jpg`,
+											spotifyUrl: metadata.spotifyUrl,
+											duration: metadata.duration,
+											year: metadata.year,
+											trackId: metadata.trackId,
+											savedToFavoritesAt: metadata.savedToFavoritesAt,
+										};
+										break;
+									}
+								} catch (error) {
+									// Ignore parse errors
+								}
+							}
+						}
+					}
+				}
+			} catch (error) {
+				// Ignore
+			}
+		}
+
+		// 2. Try cache
 		if (cache) {
 			trackData = cache.get(cacheKey);
 		}
 
-		// Fetch from API if not cached
-		if (!trackData) {
+		// 3. Try API if not found and API is configured
+		if (!trackData && spotifyApi) {
 			try {
-				trackData = await spotifyApi.searchTrack(songName, artistName);
-				
+				trackData = await spotifyApi.searchTrack(song, artist);
 				if (trackData && cache) {
 					cache.set(cacheKey, trackData);
 				}
-
-				// Save to local storage if enabled
 				if (localStorage && trackData && trackData.trackId && settings.enableOfflineStorage && settings.autoDownloadCovers) {
 					try {
 						await localStorage.saveTrackData(trackData);
@@ -97,24 +139,24 @@ async function processSpotifyLyricsQuote(
 		}
 
 		if (trackData) {
-			quoteData.songName = trackData.title;
-			quoteData.artistName = trackData.artist;
+			quoteData.song = trackData.song;
+			quoteData.artist = trackData.artist;
 			quoteData.coverUrl = trackData.coverUrl;
 			quoteData.localCoverPath = trackData.localCoverPath;
 			quoteData.trackId = trackData.trackId;
 			quoteData.spotifyUrl = trackData.spotifyUrl;
 		}
 	}
-	// Priority 2: Track ID or URL
-	else if ((data.id || data.track || data.url) && spotifyApi) {
+	// Priority 2: Track ID or URL (offline-first, always check local/cache before API)
+	else if (data.id || data.track || data.url) {
 		const trackId = data.url 
 			? extractSpotifyTrackId(data.url) 
 			: (data.track || data.id);
 
 		if (trackId) {
-			// Check local storage first
 			let trackData = null;
 
+			// 1. Try local storage (if enabled)
 			if (localStorage && settings.enableOfflineStorage) {
 				try {
 					trackData = await localStorage.loadTrackData(trackId);
@@ -123,24 +165,20 @@ async function processSpotifyLyricsQuote(
 				}
 			}
 
-			// Check cache
+			// 2. Try cache
 			if (!trackData && cache) {
 				const cacheKey = `track:${trackId}`;
 				trackData = cache.get(cacheKey);
 			}
 
-			// Fetch from API
-			if (!trackData) {
+			// 3. Try API if not found and API is configured
+			if (!trackData && spotifyApi) {
 				try {
 					trackData = await spotifyApi.getTrackById(trackId);
-					
 					if (trackData) {
-						// Save to cache
 						if (cache) {
 							cache.set(`track:${trackId}`, trackData);
 						}
-
-						// Save to local storage
 						if (localStorage && settings.enableOfflineStorage && settings.autoDownloadCovers) {
 							try {
 								await localStorage.saveTrackData(trackData);
@@ -155,8 +193,8 @@ async function processSpotifyLyricsQuote(
 			}
 
 			if (trackData) {
-				quoteData.songName = trackData.title;
-				quoteData.artistName = trackData.artist;
+				quoteData.song = trackData.song;
+				quoteData.artist = trackData.artist;
 				quoteData.coverUrl = trackData.coverUrl;
 				quoteData.localCoverPath = trackData.localCoverPath;
 				quoteData.trackId = trackData.trackId;
@@ -166,5 +204,14 @@ async function processSpotifyLyricsQuote(
 	}
 
 	// Render the widget
-	createLyricsQuoteWidget(quoteData, container, textColor, borderRadius);
+	createLyricsQuoteWidget(
+		quoteData, 
+		container, 
+		textColor, 
+		borderRadius,
+		settings.enablePlayback,
+		settings.playbackType,
+		settings.embedTheme,
+		settings.embedSize
+	);
 }

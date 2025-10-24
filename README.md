@@ -2,10 +2,14 @@
 
 Create beautiful Spotify-style widgets for songs and quotes directly in your Obsidian notes!
 
+![alt text](image.png)
+
 ## Features
 
 ✨ **Song Widgets** - Display songs with album covers, artist info, and play buttons  
+🎵 **Music Playback** - **NEW!** Play songs directly in widgets with Spotify embed player  
 💬 **Quote Widgets** - Beautiful quote blocks in Spotify's aesthetic  
+🎤 **Lyrics Quote Widgets** - **NEW!** Display song lyrics with embedded playback  
 🎨 **Customizable** - Adjust colors, styling, and appearance  
 🔒 **Privacy-First** - Works offline by default, API integration is optional  
 📱 **Mobile-Friendly** - Responsive design works on all devices  
@@ -19,7 +23,7 @@ Create a quote widget using a code block with type `spotify-quote`:
 
 ````markdown
 ```spotify-quote
-text: Your inspirational quote here
+quote: Your inspirational quote here
 author: Author Name
 source: Book or Source Name
 color: #1DB954
@@ -27,7 +31,7 @@ color: #1DB954
 ````
 
 **Parameters:**
-- `text` (required) - The quote text
+- `quote` (required) - The quote text
 - `author` (optional) - Attribution name
 - `source` (optional) - Source of the quote
 - `color` (optional) - Accent color (hex code)
@@ -37,11 +41,50 @@ color: #1DB954
 
 ````markdown
 ```spotify-quote
-text: Music is the divine way to tell beautiful, poetic things to the heart
+quote: Music is the divine way to tell beautiful, poetic things to the heart
 author: Pablo Casals
 source: Classic Musician
 ```
 ````
+
+### Lyrics Quote Widget
+
+Create a lyrics quote widget using a code block with type `obsdget-quote`:
+
+````markdown
+```obsdget-quote
+song: Song Name
+artist: Artist Name
+text: Your lyrics here
+timestamp: 1:23 (optional)
+```
+````
+
+**Parameters:**
+- `song` (required) - Song title
+- `artist` (required) - Artist name  
+- `text` (required) - Lyrics text (supports multiline)
+- `timestamp` (optional) - Time in song (e.g., "1:23")
+- `color` (optional) - Accent color (hex code)
+- `backgroundColor` (optional) - Background color
+
+**Example:**
+
+````markdown
+```obsdget-quote
+song: Сдавайся
+artist: Сергей Лазарев
+text: Сдавайся!
+В твоей войне ничья, и я прошу, возвращайся
+timestamp: 0:45
+```
+````
+
+**Features:**
+- **Automatic song search** - If Spotify API is enabled, searches for song automatically
+- **Embedded playback** - Includes Spotify player when playback is enabled
+- **Multiline lyrics** - Supports multiple lines of text
+- **Timestamp links** - Clickable timestamps that link to specific moments in the song
 
 ### Song Widget
 
@@ -53,8 +96,8 @@ The easiest way - just provide the song name:
 
 ````markdown
 ```spotify-song
-song_name: Bohemian Rhapsody
-artist_name: Queen
+song: Bohemian Rhapsody
+artist: Queen
 ```
 ````
 
@@ -65,8 +108,8 @@ The plugin will automatically:
 - Cache the result for faster loading next time
 
 **Parameters:**
-- `song_name` (required) - Song title to search for
-- `artist_name` (optional) - Artist name for more accurate results
+- `song` (required) - Song title to search for
+- `artist` (optional) - Artist name for more accurate results
 
 **Note:** Requires Spotify API to be configured in settings.
 
@@ -88,7 +131,7 @@ Provide all details manually:
 
 ````markdown
 ```spotify-song
-title: Song Name
+song: Song Name
 artist: Artist Name
 album: Album Name
 cover: https://url-to-cover-image.jpg
@@ -99,7 +142,7 @@ year: 2023
 ````
 
 **Parameters:**
-- `title` (required) - Song title
+- `song` (required) - Song title
 - `artist` (required) - Artist name
 - `album` (optional) - Album name
 - `cover` (optional) - URL to album cover image
@@ -138,6 +181,20 @@ To use `song_name` parameter or Spotify URLs with automatic data fetching:
 - ✅ Results are cached to minimize API calls
 
 **Privacy Note:** This is completely optional. The plugin works great without API - just provide song details manually.
+
+### Music Playback (NEW!)
+
+**Play songs directly in your widgets!**
+
+- **Enable playback** - Add music player to song widgets
+- **Playback type**:
+  - **Spotify Embed Widget** (recommended) - Works for all users, no Premium required
+  - **Web Playback SDK** - For Premium users with full control
+  - **None** - No playback (original behavior)
+- **Embed theme** - Dark or light theme for embed widget
+- **Embed size** - Compact (152px) or large (380px) player
+
+**How it works:** When enabled, song widgets will include an embedded Spotify player that allows you to play the song directly in your notes. No additional setup required - works immediately!
 
 ### Offline Storage
 - **Enable offline storage** - Save track data locally in your vault for offline viewing
@@ -192,7 +249,7 @@ npm run build
 # Song Review: Mr. Brightside
 
 ```spotify-song
-title: Mr. Brightside
+song: Mr. Brightside
 artist: The Killers
 album: Hot Fuss
 cover: https://i.scdn.co/image/ab67616d0000b273ccbb60933352a0eb14fddd5c
@@ -210,12 +267,12 @@ This iconic track...
 # Favorite Music Quotes
 
 ```spotify-quote
-text: Music is the strongest form of magic
+quote: Music is the strongest form of magic
 author: Marilyn Manson
 ```
 
 ```spotify-quote
-text: Where words fail, music speaks
+quote: Where words fail, music speaks
 author: Hans Christian Andersen
 color: #FF6B6B
 ```

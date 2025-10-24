@@ -6,9 +6,13 @@ export function createLyricsQuoteWidget(
 	data: SpotifyLyricsQuoteData,
 	container: HTMLElement,
 	textColor: string = SPOTIFY_WHITE,
-	borderRadius: number = 8
+	borderRadius: number = 8,
+	enablePlayback: boolean = false,
+	playbackType: 'embed' | 'sdk' | 'none' = 'embed',
+	embedTheme: 'light' | 'dark' = 'dark',
+	embedSize: 'compact' | 'large' = 'compact'
 ): void {
-	container.classList.add('spotify-lyrics-quote-widget');
+	container.classList.add('obsdget-lq');
 	
 	// Main container styles
 	container.style.position = 'relative';
@@ -55,87 +59,127 @@ export function createLyricsQuoteWidget(
 	lyricsText.style.marginBottom = '16px';
 	lyricsText.style.color = textColor;
 	lyricsText.style.whiteSpace = 'pre-wrap'; // Preserve line breaks
-	lyricsText.textContent = data.text;
+	lyricsText.textContent = data.quote;
 	contentWrapper.appendChild(lyricsText);
 
-	// Song info section
-	if (data.songName || data.artistName || data.timestamp) {
+	// Song info section (with play button and centered cover) - only show if playback is disabled
+	if ((data.song || data.artist || data.timestamp || data.spotifyUrl) && (!enablePlayback || playbackType === 'none')) {
 		const infoSection = document.createElement('div');
 		infoSection.className = 'spotify-lyrics-info';
 		infoSection.style.display = 'flex';
 		infoSection.style.alignItems = 'center';
-		infoSection.style.gap = '12px';
+		infoSection.style.justifyContent = 'center';
+		infoSection.style.gap = '20px';
 		infoSection.style.paddingTop = '12px';
 		infoSection.style.borderTop = `1px solid ${data.color || SPOTIFY_GREEN}33`;
 
-		// Small album cover thumbnail
+		// Centered album cover (larger)
 		if (coverUrl) {
-			const thumbContainer = document.createElement('div');
-			thumbContainer.style.flexShrink = '0';
-			thumbContainer.style.width = '48px';
-			thumbContainer.style.height = '48px';
-			thumbContainer.style.borderRadius = '4px';
-			thumbContainer.style.overflow = 'hidden';
-			thumbContainer.style.backgroundColor = '#282828';
+			const coverContainer = document.createElement('div');
+			coverContainer.style.flexShrink = '0';
+			coverContainer.style.width = '64px';
+			coverContainer.style.height = '64px';
+			coverContainer.style.borderRadius = '8px';
+			coverContainer.style.overflow = 'hidden';
+			coverContainer.style.backgroundColor = '#282828';
+			coverContainer.style.display = 'flex';
+			coverContainer.style.alignItems = 'center';
+			coverContainer.style.justifyContent = 'center';
 
-			const thumbImg = document.createElement('img');
-			thumbImg.src = coverUrl;
-			thumbImg.alt = 'Album cover';
-			thumbImg.style.width = '100%';
-			thumbImg.style.height = '100%';
-			thumbImg.style.objectFit = 'cover';
-			thumbImg.style.display = 'block';
-			thumbContainer.appendChild(thumbImg);
+			const coverImg = document.createElement('img');
+			coverImg.src = coverUrl;
+			coverImg.alt = 'Album cover';
+			coverImg.style.width = '100%';
+			coverImg.style.height = '100%';
+			coverImg.style.objectFit = 'cover';
+			coverImg.style.display = 'block';
+			coverContainer.appendChild(coverImg);
 
-			infoSection.appendChild(thumbContainer);
+			infoSection.appendChild(coverContainer);
 		}
 
-		// Text info
+		// Text info (song/artist)
 		const textInfo = document.createElement('div');
 		textInfo.style.flex = '1';
 		textInfo.style.minWidth = '0';
+		textInfo.style.display = 'flex';
+		textInfo.style.flexDirection = 'column';
+		textInfo.style.justifyContent = 'center';
 
 		// Song name
-		if (data.songName) {
+		if (data.song) {
 			const songName = document.createElement('div');
 			songName.className = 'spotify-lyrics-song';
-			songName.style.fontSize = '14px';
+			songName.style.fontSize = '16px';
 			songName.style.fontWeight = '600';
 			songName.style.color = textColor;
 			songName.style.overflow = 'hidden';
 			songName.style.textOverflow = 'ellipsis';
 			songName.style.whiteSpace = 'nowrap';
-			songName.textContent = data.songName;
+			songName.textContent = data.song;
 			textInfo.appendChild(songName);
 		}
 
 		// Artist name
-		if (data.artistName) {
+		if (data.artist) {
 			const artistName = document.createElement('div');
 			artistName.className = 'spotify-lyrics-artist';
-			artistName.style.fontSize = '12px';
+			artistName.style.fontSize = '13px';
 			artistName.style.color = `${textColor}99`;
 			artistName.style.overflow = 'hidden';
 			artistName.style.textOverflow = 'ellipsis';
 			artistName.style.whiteSpace = 'nowrap';
-			artistName.textContent = data.artistName;
+			artistName.textContent = data.artist;
 			textInfo.appendChild(artistName);
 		}
 
 		infoSection.appendChild(textInfo);
 
+		// Play button (Spotify link)
+		if (data.spotifyUrl) {
+			const playButton = document.createElement('a');
+			playButton.href = data.spotifyUrl;
+			playButton.target = '_blank';
+			playButton.className = 'spotify-lyrics-play-button';
+			playButton.style.flexShrink = '0';
+			playButton.style.width = '40px';
+			playButton.style.height = '40px';
+			playButton.style.borderRadius = '50%';
+			playButton.style.backgroundColor = data.color || SPOTIFY_GREEN;
+			playButton.style.display = 'flex';
+			playButton.style.alignItems = 'center';
+			playButton.style.justifyContent = 'center';
+			playButton.style.textDecoration = 'none';
+			playButton.style.transition = 'transform 0.2s';
+			playButton.style.cursor = 'pointer';
+			playButton.style.marginLeft = '8px';
+
+			// Play icon (triangle)
+			playButton.innerHTML = `
+				<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+					<path d="M3 2L13 8L3 14V2Z" fill="${SPOTIFY_BLACK}"/>
+				</svg>
+			`;
+
+			playButton.addEventListener('mouseenter', () => {
+				playButton.style.transform = 'scale(1.05)';
+			});
+			playButton.addEventListener('mouseleave', () => {
+				playButton.style.transform = 'scale(1)';
+			});
+
+			infoSection.appendChild(playButton);
+		}
+
 		// Timestamp badge (clickable if spotifyUrl is available)
 		if (data.timestamp) {
-			// Create timestamp URL with seek parameter if we have spotify URL
 			let timestampUrl = data.spotifyUrl;
 			if (timestampUrl && data.timestamp) {
 				const seconds = timestampToSeconds(data.timestamp);
-				// Add #time parameter for Spotify desktop app
 				timestampUrl = `${timestampUrl}#${seconds}`;
 			}
 
 			if (timestampUrl) {
-				// Clickable link
 				const timestampLink = document.createElement('a');
 				timestampLink.href = timestampUrl;
 				timestampLink.target = '_blank';
@@ -152,18 +196,17 @@ export function createLyricsQuoteWidget(
 				timestampLink.style.cursor = 'pointer';
 				timestampLink.style.transition = 'opacity 0.2s ease';
 				timestampLink.textContent = `▶ ${data.timestamp}`;
-				
-				// Hover effect
+				timestampLink.style.marginLeft = '8px';
+
 				timestampLink.addEventListener('mouseenter', () => {
 					timestampLink.style.opacity = '0.8';
 				});
 				timestampLink.addEventListener('mouseleave', () => {
 					timestampLink.style.opacity = '1';
 				});
-				
+
 				infoSection.appendChild(timestampLink);
 			} else {
-				// Non-clickable badge
 				const timestampBadge = document.createElement('div');
 				timestampBadge.className = 'spotify-lyrics-timestamp';
 				timestampBadge.style.flexShrink = '0';
@@ -174,11 +217,113 @@ export function createLyricsQuoteWidget(
 				timestampBadge.style.fontSize = '13px';
 				timestampBadge.style.fontWeight = '600';
 				timestampBadge.textContent = data.timestamp;
+				timestampBadge.style.marginLeft = '8px';
 				infoSection.appendChild(timestampBadge);
 			}
 		}
 
 		contentWrapper.appendChild(infoSection);
+	}
+
+	// Playback section
+	if (enablePlayback && playbackType !== 'none' && data.trackId) {
+		const playbackSection = document.createElement('div');
+		playbackSection.className = 'spotify-playback-section';
+		// Remove margin and border when showing only embedded player
+		if (playbackType === 'embed') {
+			playbackSection.style.marginTop = '0';
+			playbackSection.style.paddingTop = '0';
+		} else {
+			playbackSection.style.marginTop = '16px';
+			playbackSection.style.paddingTop = '16px';
+			playbackSection.style.borderTop = `1px solid ${data.color || SPOTIFY_GREEN}33`;
+		}
+
+		if (playbackType === 'embed') {
+			// Spotify Embed Widget
+			const embedContainer = document.createElement('div');
+			embedContainer.style.width = '100%';
+			embedContainer.style.height = embedSize === 'large' ? '380px' : '152px';
+			embedContainer.style.borderRadius = '8px';
+			embedContainer.style.overflow = 'hidden';
+
+			const iframe = document.createElement('iframe');
+			iframe.src = `https://open.spotify.com/embed/track/${data.trackId}?utm_source=generator&theme=${embedTheme}`;
+			iframe.width = '100%';
+			iframe.height = '100%';
+			iframe.frameBorder = '0';
+			iframe.setAttribute('allowTransparency', 'true');
+			iframe.allow = 'encrypted-media';
+			iframe.style.border = 'none';
+			iframe.style.borderRadius = '8px';
+
+			embedContainer.appendChild(iframe);
+			playbackSection.appendChild(embedContainer);
+		} else if (playbackType === 'sdk') {
+			// Web Playback SDK (requires Premium and authentication)
+			const sdkContainer = document.createElement('div');
+			sdkContainer.className = 'spotify-sdk-container';
+			sdkContainer.style.width = '100%';
+			sdkContainer.style.height = '80px';
+			sdkContainer.style.backgroundColor = 'rgba(0, 0, 0, 0.3)';
+			sdkContainer.style.borderRadius = '8px';
+			sdkContainer.style.padding = '16px';
+			sdkContainer.style.display = 'flex';
+			sdkContainer.style.alignItems = 'center';
+			sdkContainer.style.gap = '16px';
+
+			// Play/Pause button
+			const playPauseButton = document.createElement('button');
+			playPauseButton.className = 'spotify-sdk-play-pause';
+			playPauseButton.style.width = '48px';
+			playPauseButton.style.height = '48px';
+			playPauseButton.style.borderRadius = '50%';
+			playPauseButton.style.backgroundColor = data.color || SPOTIFY_GREEN;
+			playPauseButton.style.border = 'none';
+			playPauseButton.style.cursor = 'pointer';
+			playPauseButton.style.display = 'flex';
+			playPauseButton.style.alignItems = 'center';
+			playPauseButton.style.justifyContent = 'center';
+			playPauseButton.innerHTML = `
+				<svg width="20" height="20" viewBox="0 0 16 16" fill="none">
+					<path d="M3 2L13 8L3 14V2Z" fill="${SPOTIFY_BLACK}"/>
+				</svg>
+			`;
+
+			// Progress bar
+			const progressContainer = document.createElement('div');
+			progressContainer.style.flex = '1';
+			progressContainer.style.height = '4px';
+			progressContainer.style.backgroundColor = 'rgba(255, 255, 255, 0.3)';
+			progressContainer.style.borderRadius = '2px';
+			progressContainer.style.cursor = 'pointer';
+			progressContainer.style.position = 'relative';
+
+			const progressBar = document.createElement('div');
+			progressBar.className = 'spotify-sdk-progress';
+			progressBar.style.height = '100%';
+			progressBar.style.backgroundColor = data.color || SPOTIFY_GREEN;
+			progressBar.style.borderRadius = '2px';
+			progressBar.style.width = '0%';
+			progressBar.style.transition = 'width 0.1s';
+
+			progressContainer.appendChild(progressBar);
+			sdkContainer.appendChild(playPauseButton);
+			sdkContainer.appendChild(progressContainer);
+
+			// Time display
+			const timeDisplay = document.createElement('div');
+			timeDisplay.className = 'spotify-sdk-time';
+			timeDisplay.style.color = textColor;
+			timeDisplay.style.fontSize = '12px';
+			timeDisplay.style.fontWeight = '500';
+			timeDisplay.textContent = '0:00 / 0:00';
+			sdkContainer.appendChild(timeDisplay);
+
+			playbackSection.appendChild(sdkContainer);
+		}
+
+		contentWrapper.appendChild(playbackSection);
 	}
 
 	container.appendChild(contentWrapper);

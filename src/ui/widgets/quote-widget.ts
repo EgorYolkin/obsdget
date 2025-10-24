@@ -13,7 +13,7 @@ export function createQuoteWidget(
 	const backgroundColor = data.backgroundColor || defaultBackgroundColor;
 	const textColor = defaultTextColor;
 
-	container.classList.add('spotify-quote-widget');
+	container.classList.add('obsdget-quote');
 	
 	// Apply inline styles
 	container.style.backgroundColor = backgroundColor;
@@ -48,7 +48,7 @@ export function createQuoteWidget(
 	quoteText.style.marginBottom = '16px';
 	quoteText.style.position = 'relative';
 	quoteText.style.zIndex = '1';
-	quoteText.innerHTML = `"${escapeHtml(data.text)}"`;
+	quoteText.innerHTML = `"${escapeHtml(data.quote)}"`;
 	container.appendChild(quoteText);
 
 	// Attribution section

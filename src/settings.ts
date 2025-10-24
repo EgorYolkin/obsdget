@@ -13,6 +13,12 @@ export const DEFAULT_SETTINGS: SpotifyWidgetSettings = {
 	offlineStoragePath: 'obsdget',
 	autoDownloadCovers: true,
 	
+	// Playback settings
+	enablePlayback: true,
+	playbackType: 'embed', // Default to embed widget
+	embedTheme: 'dark',
+	embedSize: 'compact',
+	
 	defaultAccentColor: SPOTIFY_GREEN,
 	defaultBackgroundColor: SPOTIFY_BLACK,
 	defaultTextColor: SPOTIFY_WHITE,

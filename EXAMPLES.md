@@ -5,14 +5,14 @@
 ### Basic Quote
 
 ```spotify-quote
-text: Music is the divine way to tell beautiful, poetic things to the heart
+quote: Music is the divine way to tell beautiful, poetic things to the heart
 author: Pablo Casals
 ```
 
 ### Quote with Source
 
 ```spotify-quote
-text: Where words fail, music speaks
+quote: Where words fail, music speaks
 author: Hans Christian Andersen
 source: Danish Fairy Tales
 ```
@@ -20,7 +20,7 @@ source: Danish Fairy Tales
 ### Custom Color Quote
 
 ```spotify-quote
-text: Without music, life would be a mistake
+quote: Without music, life would be a mistake
 author: Friedrich Nietzsche
 color: #FF6B6B
 ```
@@ -28,7 +28,7 @@ color: #FF6B6B
 ### Quote with Custom Background
 
 ```spotify-quote
-text: Music is the strongest form of magic
+quote: Music is the strongest form of magic
 author: Marilyn Manson
 color: #9B59B6
 backgroundColor: #2C3E50
@@ -36,9 +36,43 @@ backgroundColor: #2C3E50
 
 ---
 
+## Lyrics Quote Widget Examples
+
+### Basic Lyrics Quote
+
+```obsdget-quote
+song: Сдавайся
+artist: Сергей Лазарев
+text: Сдавайся!
+В твоей войне ничья, и я прошу, возвращайся
+```
+
+### Lyrics Quote with Timestamp
+
+```obsdget-quote
+song: Bohemian Rhapsody
+artist: Queen
+text: Is this the real life?
+Is this just fantasy?
+timestamp: 0:45
+```
+
+### Lyrics Quote with Playback
+
+```obsdget-quote
+song: Mr. Brightside
+artist: The Killers
+text: Coming out of my cage
+And I've been doing just fine
+```
+
+**Note:** With playback enabled in settings, lyrics quotes will include an embedded Spotify player for direct playback!
+
+---
+
 ## Song Widget Examples
 
-### NEW: Automatic Search (requires Spotify API)
+### NEW: Automatic Search with Playback (requires Spotify API)
 
 If you have Spotify API enabled in settings, you can simply provide the song name:
 
@@ -60,7 +94,16 @@ The plugin will automatically:
 - Search for the song on Spotify
 - Fetch album cover, duration, year
 - Display a complete widget with all metadata
+- **NEW**: Add an embedded Spotify player for direct playback
 - Cache the result for faster loading
+
+### Playback Features
+
+With playback enabled in settings, song widgets will include:
+- **Spotify Embed Widget**: Works for all users, no Premium required
+- **Web Playback SDK**: For Premium users with full control
+- **Compact or Large player**: Choose the size that fits your notes
+- **Dark/Light themes**: Match your Obsidian theme
 
 ### Basic Song (Manual Entry)
 

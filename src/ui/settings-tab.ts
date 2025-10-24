@@ -151,6 +151,83 @@ artist_name: Queen
 					await this.plugin.saveSettings();
 				}));
 
+		// Playback settings
+		containerEl.createEl('h3', { text: 'Music playback' });
+		
+		const playbackDesc = containerEl.createDiv({ cls: 'setting-item-description' });
+		playbackDesc.innerHTML = 
+			'Enable music playback directly in widgets. Choose between Spotify embed widget (works for all users) ' +
+			'or Web Playback SDK (requires Spotify Premium and authentication).';
+
+		new Setting(containerEl)
+			.setName('Enable playback')
+			.setDesc('Add music player to song widgets')
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.enablePlayback)
+				.onChange(async (value) => {
+					this.plugin.settings.enablePlayback = value;
+					await this.plugin.saveSettings();
+					this.display(); // Refresh to show/hide playback fields
+				}));
+
+		if (this.plugin.settings.enablePlayback) {
+			new Setting(containerEl)
+				.setName('Playback type')
+				.setDesc('Choose how music is played in widgets')
+				.addDropdown(dropdown => dropdown
+					.addOption('embed', 'Spotify Embed Widget (recommended)')
+					.addOption('sdk', 'Web Playback SDK (Premium required)')
+					.addOption('none', 'No playback')
+					.setValue(this.plugin.settings.playbackType)
+					.onChange(async (value: 'embed' | 'sdk' | 'none') => {
+						this.plugin.settings.playbackType = value;
+						await this.plugin.saveSettings();
+						this.display(); // Refresh to show/hide embed settings
+					}));
+
+			if (this.plugin.settings.playbackType === 'embed') {
+				new Setting(containerEl)
+					.setName('Embed theme')
+					.setDesc('Visual theme for Spotify embed widget')
+					.addDropdown(dropdown => dropdown
+						.addOption('dark', 'Dark theme')
+						.addOption('light', 'Light theme')
+						.setValue(this.plugin.settings.embedTheme)
+						.onChange(async (value: 'light' | 'dark') => {
+							this.plugin.settings.embedTheme = value;
+							await this.plugin.saveSettings();
+						}));
+
+				new Setting(containerEl)
+					.setName('Embed size')
+					.setDesc('Size of the embedded player')
+					.addDropdown(dropdown => dropdown
+						.addOption('compact', 'Compact (152px height)')
+						.addOption('large', 'Large (380px height)')
+						.setValue(this.plugin.settings.embedSize)
+						.onChange(async (value: 'compact' | 'large') => {
+							this.plugin.settings.embedSize = value;
+							await this.plugin.saveSettings();
+						}));
+			}
+
+			if (this.plugin.settings.playbackType === 'sdk') {
+				const sdkWarning = containerEl.createDiv({ cls: 'setting-item-description' });
+				sdkWarning.style.marginTop = '16px';
+				sdkWarning.style.padding = '12px';
+				sdkWarning.style.backgroundColor = '#ffa50020';
+				sdkWarning.style.border = '1px solid #ffa500';
+				sdkWarning.style.borderRadius = '4px';
+				sdkWarning.innerHTML = `
+					<strong>⚠️ Web Playback SDK Requirements:</strong><br>
+					• Spotify Premium subscription required<br>
+					• User must be logged into Spotify<br>
+					• Works only in supported browsers (Chrome, Firefox, Safari)<br>
+					• Requires additional authentication setup
+				`;
+			}
+		}
+
 		// Offline storage settings
 		containerEl.createEl('h3', { text: 'Offline storage' });
 		

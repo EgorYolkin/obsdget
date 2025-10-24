@@ -26,9 +26,9 @@ function processSpotifyQuote(
 ): void {
 	const data = parseCodeBlockContent(source);
 
-	if (!data.text) {
+	if (!data.quote) {
 		const errorDiv = document.createElement('div');
-		errorDiv.textContent = '❌ Error: Quote text is required. Use "text: Your quote here"';
+		errorDiv.textContent = '❌ Error: Quote text is required. Use "quote: Your quote here"';
 		errorDiv.style.color = '#ff6b6b';
 		errorDiv.style.padding = '12px';
 		container.appendChild(errorDiv);
@@ -36,7 +36,7 @@ function processSpotifyQuote(
 	}
 
 	const quoteData: SpotifyQuoteData = {
-		text: data.text,
+		quote: data.quote,
 		author: data.author,
 		source: data.source,
 		color: data.color,

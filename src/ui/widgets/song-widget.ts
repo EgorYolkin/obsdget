@@ -10,7 +10,7 @@ export function createSongWidget(
 	textColor: string = SPOTIFY_WHITE,
 	borderRadius: number = 8
 ): void {
-	container.classList.add('spotify-song-widget');
+	container.classList.add('obsdget');
 	
 	// Main container styles
 	container.style.backgroundColor = backgroundColor;
@@ -40,13 +40,13 @@ export function createSongWidget(
 
 		const coverImg = document.createElement('img');
 		coverImg.src = coverUrl;
-		coverImg.alt = `${data.title} cover`;
+		coverImg.alt = `${data.song} cover`;
 		coverImg.style.width = '100%';
 		coverImg.style.height = '100%';
 		coverImg.style.objectFit = 'cover';
 		coverImg.style.display = 'block'; // Remove inline spacing
 		coverContainer.appendChild(coverImg);
-		
+        
 		container.appendChild(coverContainer);
 	}
 
@@ -68,7 +68,7 @@ export function createSongWidget(
 	titleElement.style.overflow = 'hidden';
 	titleElement.style.textOverflow = 'ellipsis';
 	titleElement.style.whiteSpace = 'nowrap';
-	titleElement.textContent = escapeHtml(data.title);
+	titleElement.textContent = escapeHtml(data.song);
 	infoContainer.appendChild(titleElement);
 
 	// Artist name

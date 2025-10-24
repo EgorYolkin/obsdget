@@ -2,6 +2,7 @@ import { MarkdownPostProcessorContext } from 'obsidian';
 import { SpotifySongData, SpotifyWidgetSettings } from '../types';
 import { parseCodeBlockContent, extractSpotifyTrackId } from '../utils/helpers';
 import { createSongWidget } from '../ui/widgets/song-widget';
+import { createSongPlaybackWidget } from '../ui/widgets/song-playback-widget';
 import { SpotifyAPIService } from '../services/spotify-api';
 import { CacheService } from '../services/cache';
 import { LocalStorageService } from '../services/local-storage';
@@ -50,42 +51,88 @@ export function registerSpotifySongProcessor(
 
 	let songData: SpotifySongData | null = null;
 
-	// Priority 1: Check if song_name is provided for automatic search
-	if (data.song_name || data.songName) {
-		const songName = data.song_name || data.songName;
-		const artistName = data.artist_name || data.artistName || data.artist;
+	// Priority 1: Check if song is provided for automatic search (offline-first, always check cache/local before API)
+	if (data.song) {
+		const song = data.song;
+		const artist = data.artist;
+		const cacheKey = `search:${song}${artist ? `:${artist}` : ''}`;
+		let foundData = null;
 
-		if (!spotifyApi) {
-			showApiNotConfiguredError(container, songName, artistName);
-			return;
-		}
-
-		// Check cache first
-		const cacheKey = `search:${songName}${artistName ? `:${artistName}` : ''}`;
-		if (cache) {
-			const cachedData = cache.get(cacheKey);
-			if (cachedData) {
-				songData = cachedData;
+		// 1. Try local storage (if enabled)
+		if (localStorage && settings.enableOfflineStorage) {
+			try {
+				// Use Obsidian types directly
+				const { TFolder, TFile, normalizePath } = await import('obsidian');
+				const storagePath = localStorage['storagePath'] || settings.offlineStoragePath;
+				const app = localStorage['app'];
+				const storageFolder = app.vault.getAbstractFileByPath(normalizePath(storagePath));
+				console.log('🔍 Searching in local storage:', storagePath);
+				console.log('🔍 Looking for song:', song, 'artist:', artist);
+				
+				if (storageFolder && storageFolder instanceof TFolder) {
+					console.log('🔍 Found storage folder with', storageFolder.children.length, 'items');
+					for (const child of storageFolder.children) {
+						if (child instanceof TFolder) {
+							console.log('🔍 Checking folder:', child.name);
+							const metadataPath = normalizePath(`${child.path}/metadata.json`);
+							const metadataFile = app.vault.getAbstractFileByPath(metadataPath);
+							if (metadataFile && metadataFile instanceof TFile) {
+								try {
+									const content = await app.vault.read(metadataFile);
+									const metadata = JSON.parse(content);
+									console.log('🔍 Found metadata:', metadata.song, 'by', metadata.artist);
+									
+									// More flexible matching
+									const songMatch = metadata.song && metadata.song.toLowerCase().includes(song.toLowerCase());
+									const artistMatch = !artist || (metadata.artist && metadata.artist.toLowerCase().includes(artist.toLowerCase()));
+									
+									if (songMatch && artistMatch) {
+										console.log('✅ Found match in local storage!');
+										foundData = {
+											song: metadata.song,
+											artist: metadata.artist,
+											album: metadata.album,
+											coverUrl: metadata.coverUrl,
+											localCoverPath: `${child.path}/cover.jpg`,
+											spotifyUrl: metadata.spotifyUrl,
+											duration: metadata.duration,
+											year: metadata.year,
+											trackId: metadata.trackId,
+											savedToFavoritesAt: metadata.savedToFavoritesAt,
+										};
+										break;
+									}
+								} catch (error) {
+									console.log('❌ Error reading metadata:', error);
+								}
+							}
+						}
+					}
+				} else {
+					console.log('❌ Storage folder not found:', storagePath);
+				}
+			} catch (error) {
+				console.log('❌ Error in local storage search:', error);
 			}
 		}
 
-		// If not in cache, fetch from API
-		if (!songData) {
-			showLoadingMessage(container, songName, artistName);
-			
+		// 2. Try cache
+		if (cache) {
+			foundData = cache.get(cacheKey);
+		}
+
+		// 3. Try API if not found and API is configured
+		if (!foundData && spotifyApi) {
+			showLoadingMessage(container, song, artist);
 			try {
-				songData = await spotifyApi.searchTrack(songName, artistName);
-				
-				if (songData) {
-					// Save to memory cache
+				foundData = await spotifyApi.searchTrack(song, artist);
+				if (foundData) {
 					if (cache) {
-						cache.set(cacheKey, songData);
+						cache.set(cacheKey, foundData);
 					}
-					
-					// Save to local storage if enabled
-					if (localStorage && songData.trackId && settings.enableOfflineStorage && settings.autoDownloadCovers) {
+					if (localStorage && foundData.trackId && settings.enableOfflineStorage && settings.autoDownloadCovers) {
 						try {
-							await localStorage.saveTrackData(songData);
+							await localStorage.saveTrackData(foundData);
 						} catch (error) {
 							console.warn('Failed to save track to local storage:', error);
 						}
@@ -95,15 +142,14 @@ export function registerSpotifySongProcessor(
 				showApiError(container, error);
 				return;
 			}
-
-			// Clear loading message
 			container.empty();
 		}
 
-		if (!songData) {
-			showNoResultsError(container, songName, artistName);
+		if (!foundData) {
+			showNoResultsError(container, song, artist);
 			return;
 		}
+		songData = foundData;
 	}
 	// Priority 2: Check for Spotify track ID or URL
 	else if (data.url || data.track || data.id) {
@@ -176,9 +222,9 @@ export function registerSpotifySongProcessor(
 		}
 	}
 	// Priority 3: Manual data entry
-	else if (data.title && data.artist) {
+	else if (data.song && data.artist) {
 		songData = {
-			title: data.title,
+			song: data.song,
 			artist: data.artist,
 			album: data.album,
 			coverUrl: data.cover || data.coverUrl || data.image,
@@ -195,7 +241,22 @@ export function registerSpotifySongProcessor(
 
 	// Render the widget
 	if (songData) {
-		createSongWidget(songData, container, accentColor, backgroundColor, textColor, borderRadius);
+		// Use playback widget if playback is enabled, otherwise use regular widget
+		if (settings.enablePlayback && settings.playbackType !== 'none') {
+			createSongPlaybackWidget(
+				songData, 
+				container, 
+				accentColor, 
+				backgroundColor, 
+				textColor, 
+				borderRadius,
+				settings.playbackType,
+				settings.embedTheme,
+				settings.embedSize
+			);
+		} else {
+			createSongWidget(songData, container, accentColor, backgroundColor, textColor, borderRadius);
+		}
 	}
 }
 
